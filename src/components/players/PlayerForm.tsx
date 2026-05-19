@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Player, Position } from '@/lib/types'
 import { POSITIONS } from '@/lib/constants'
@@ -27,6 +27,18 @@ export function PlayerForm({ player, open, onClose }: PlayerFormProps) {
   const [notes, setNotes] = useState(player?.notes ?? '')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Reset form every time the dialog opens
+  useEffect(() => {
+    if (open) {
+      setName(player?.name ?? '')
+      setPosition(player?.position ?? 'MID')
+      setSkill(player?.skill ?? 5)
+      setNotes(player?.notes ?? '')
+      setError(null)
+      setLoading(false)
+    }
+  }, [open, player])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
