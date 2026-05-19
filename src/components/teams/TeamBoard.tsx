@@ -16,7 +16,7 @@ import {
 } from '@dnd-kit/core'
 import { Player } from '@/lib/types'
 import { TeamResult, PlayerInput } from '@/lib/algorithm/balance'
-import { saveSplit } from '@/actions/split.actions'
+import { saveSplit, updateSplit } from '@/actions/split.actions'
 import { TeamColumn } from './TeamColumn'
 import { PlayerChip } from './PlayerChip'
 import { Button } from '@/components/ui/button'
@@ -24,14 +24,20 @@ import { Input } from '@/components/ui/input'
 
 interface TeamBoardProps {
   initialTeams: TeamResult[]
-  onReset: () => void
+  initialLabel?: string
+  /** Present when editing an existing split */
+  splitId?: string
+  /** 'new' = save as new split; 'edit' = update existing */
+  mode?: 'new' | 'edit'
+  onReset?: () => void
 }
 
-export function TeamBoard({ initialTeams, onReset }: TeamBoardProps) {
+export function TeamBoard({ initialTeams, initialLabel, splitId, mode = 'new', onReset }: TeamBoardProps) {
   const router = useRouter()
   const [teams, setTeams] = useState<TeamResult[]>(initialTeams)
   const [activePlayer, setActivePlayer] = useState<PlayerInput | null>(null)
   const [label, setLabel] = useState(() => {
+    if (initialLabel) return initialLabel
     const d = new Date()
     return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
   })
@@ -99,16 +105,20 @@ export function TeamBoard({ initialTeams, onReset }: TeamBoardProps) {
 
   async function handleSave() {
     setSaving(true)
-    const result = await saveSplit(teams, label)
-    setSaving(false)
 
-    if (result.error) {
-      toast.error(result.error)
-      return
+    if (mode === 'edit' && splitId) {
+      const result = await updateSplit(splitId, teams, label)
+      setSaving(false)
+      if (result.error) { toast.error(result.error); return }
+      toast.success('Split updated!')
+      router.refresh()
+    } else {
+      const result = await saveSplit(teams, label)
+      setSaving(false)
+      if (result.error) { toast.error(result.error); return }
+      toast.success('Split saved!')
+      router.push(`/splits/${result.id}`)
     }
-
-    toast.success('Split saved!')
-    router.push('/dashboard')
   }
 
   return (
@@ -122,11 +132,13 @@ export function TeamBoard({ initialTeams, onReset }: TeamBoardProps) {
           />
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={onReset}>
-            Regenerate
-          </Button>
+          {mode === 'new' && onReset && (
+            <Button variant="outline" onClick={onReset}>
+              Regenerate
+            </Button>
+          )}
           <Button onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving…' : 'Save split'}
+            {saving ? 'Saving…' : mode === 'edit' ? 'Update split' : 'Save split'}
           </Button>
         </div>
       </div>

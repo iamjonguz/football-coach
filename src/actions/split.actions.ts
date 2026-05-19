@@ -61,3 +61,67 @@ export async function getSplitWithAssignments(id: string): Promise<SplitWithAssi
   if (error) return null
   return data as SplitWithAssignments
 }
+
+export async function getAllSplits(): Promise<Split[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('splits')
+    .select('*')
+    .order('created_at', { ascending: false })
+
+  if (error) throw new Error(error.message)
+  return data as Split[]
+}
+
+export async function updateSplit(
+  id: string,
+  teams: TeamResult[],
+  label: string
+): Promise<{ error?: string }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Unauthorized' }
+
+  // Update label
+  const { error: updateError } = await supabase
+    .from('splits')
+    .update({ label })
+    .eq('id', id)
+
+  if (updateError) return { error: updateError.message }
+
+  // Replace all assignments
+  const { error: deleteError } = await supabase
+    .from('split_assignments')
+    .delete()
+    .eq('split_id', id)
+
+  if (deleteError) return { error: deleteError.message }
+
+  const assignments = teams.flatMap(team =>
+    team.players.map(player => ({
+      split_id: id,
+      player_id: player.id,
+      team_number: team.teamNumber,
+    }))
+  )
+
+  if (assignments.length > 0) {
+    const { error: insertError } = await supabase.from('split_assignments').insert(assignments)
+    if (insertError) return { error: insertError.message }
+  }
+
+  revalidatePath('/splits')
+  revalidatePath(`/splits/${id}`)
+  revalidatePath('/dashboard')
+  return {}
+}
+
+export async function deleteSplit(id: string): Promise<{ error?: string }> {
+  const supabase = await createClient()
+  const { error } = await supabase.from('splits').delete().eq('id', id)
+  if (error) return { error: error.message }
+  revalidatePath('/splits')
+  revalidatePath('/dashboard')
+  return {}
+}

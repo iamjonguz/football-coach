@@ -63,7 +63,14 @@ export default async function DashboardPage() {
 
       {/* Recent splits */}
       <div className="space-y-3">
-        <h2 className="font-semibold text-lg">Recent splits</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold text-lg">Recent splits</h2>
+          {recentSplits.length > 0 && (
+            <Link href="/splits" className="text-sm text-primary hover:underline">
+              View all
+            </Link>
+          )}
+        </div>
         {recentSplits.length === 0 ? (
           <p className="text-muted-foreground text-sm">
             No splits yet.{' '}
@@ -74,7 +81,11 @@ export default async function DashboardPage() {
         ) : (
           <div className="rounded-lg border divide-y">
             {recentSplits.map(split => (
-              <div key={split.id} className="flex items-center justify-between px-4 py-3">
+              <Link
+                key={split.id}
+                href={`/splits/${split.id}`}
+                className="flex items-center justify-between px-4 py-3 hover:bg-muted/30 transition-colors"
+              >
                 <div>
                   <p className="font-medium">{split.label ?? 'Untitled split'}</p>
                   <p className="text-xs text-muted-foreground">
@@ -84,7 +95,8 @@ export default async function DashboardPage() {
                     })}
                   </p>
                 </div>
-              </div>
+                <span className="text-xs text-muted-foreground">View →</span>
+              </Link>
             ))}
           </div>
         )}

@@ -10,6 +10,7 @@ const NAV_LINKS = [
   { href: '/dashboard', label: 'Dashboard' },
   { href: '/players', label: 'Players' },
   { href: '/split', label: 'Split Teams' },
+  { href: '/splits', label: 'Saved Splits' },
   { href: '/sessions', label: 'Sessions' },
   { href: '/exercises', label: 'Exercises' },
 ]
